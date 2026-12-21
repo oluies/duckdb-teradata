@@ -302,7 +302,7 @@ Teradata tables from within DuckDB where the first column can contain duplicates
 
 | Branch | DuckDB | C++ standard |
 |---|---|---|
-| `main` | v2.0.0 | C++17 |
+| `main` | v2.0.1 | C++17 |
 | `v1.5-variegata` | v1.5.6 | C++11 (as DuckDB 1.5) |
 
 The extension requires Teradata Tools and Utilities (CLIv2) 20.00, or a compatible version, to be installed separately;

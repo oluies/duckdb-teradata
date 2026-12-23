@@ -193,7 +193,7 @@ static void TeradataQueryExec(ClientContext &context, TableFunctionInput &data, 
 	// Get the scan count
 	const auto count = state.scan_chunk.size();
 	if (count == 0) {
-		output.SetCardinality(0);
+		output.SetChildCardinality(0);
 		return;
 	}
 
@@ -216,7 +216,7 @@ static void TeradataQueryExec(ClientContext &context, TableFunctionInput &data, 
 		VectorOperations::DefaultCast(state.scan_chunk.data[col_idx], target, count);
 	}
 
-	output.SetCardinality(count);
+	output.SetChildCardinality(count);
 }
 
 //----------------------------------------------------------------------------------------------------------------------

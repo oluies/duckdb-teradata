@@ -35,7 +35,7 @@ static unique_ptr<Catalog> TeradataAttach(optional_ptr<StorageExtensionInfo> sto
 	auto result = make_uniq<TeradataCatalog>(db, logon.ConnectionString(), logon.database, logon.buffer_size);
 
 	// Set the database path
-	result->GetConnection().Execute("DATABASE " + KeywordHelper::WriteOptionallyQuoted(logon.database) + ";");
+	result->GetConnection().Execute("DATABASE " + SQLIdentifier::ToString(logon.database) + ";");
 
 	return std::move(result);
 }

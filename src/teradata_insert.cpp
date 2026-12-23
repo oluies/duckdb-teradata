@@ -85,12 +85,12 @@ string BuildInsertSQL(const string &schema_name, const string &table_name, const
 	vector<string> params;
 	vector<string> values;
 	for (auto &column : columns) {
-		const auto quoted = KeywordHelper::WriteQuoted(column.name, '"');
+		const auto quoted = SQLQuotedIdentifier::ToString(column.name);
 		params.push_back(quoted + " " + TeradataType::FromDuckDB(column.type).ToString());
 		values.push_back(":" + quoted);
 	}
-	const auto table = (schema_name.empty() ? "" : KeywordHelper::WriteQuoted(schema_name, '"') + ".") +
-	                   KeywordHelper::WriteQuoted(table_name, '"');
+	const auto table = (schema_name.empty() ? "" : SQLQuotedIdentifier::ToString(schema_name) + ".") +
+	                   SQLQuotedIdentifier::ToString(table_name);
 
 	// The USING descriptor declares the parameters (names and types) that the VALUES clause refers to
 	return "USING (" + StringUtil::Join(params, ", ") + ") INSERT INTO " + table + " VALUES (" +
@@ -173,8 +173,7 @@ SourceResultType TeradataInsert::GetDataInternal(ExecutionContext &context, Data
                                                  OperatorSourceInput &input) const {
 
 	const auto &state = sink_state->Cast<TeradataInsertGlobalState>();
-	chunk.SetCardinality(1);
-	chunk.SetValue(0, 0, Value::BIGINT(UnsafeNumericCast<int64_t>(state.insert_count)));
+	chunk.data[0].Append(Value::BIGINT(UnsafeNumericCast<int64_t>(state.insert_count)));
 
 	return SourceResultType::FINISHED;
 }

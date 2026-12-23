@@ -33,7 +33,7 @@ static string GetCreateIndexSQL(CreateIndexInfo &info, TableCatalogEntry &tbl) {
 		sql += " UNIQUE";
 	}
 	sql += " INDEX ";
-	sql += KeywordHelper::WriteOptionallyQuoted(info.GetIndexName().GetIdentifierName(), '"');
+	sql += SQLIdentifier::ToString(info.GetIndexName().GetIdentifierName());
 	sql += "(";
 	for (idx_t i = 0; i < info.parsed_expressions.size(); i++) {
 		if (i > 0) {
@@ -44,8 +44,8 @@ static string GetCreateIndexSQL(CreateIndexInfo &info, TableCatalogEntry &tbl) {
 	}
 	sql += ")";
 	sql += " ON ";
-	sql += KeywordHelper::WriteOptionallyQuoted(tbl.schema.name.GetIdentifierName(), '"') + ".";
-	sql += KeywordHelper::WriteOptionallyQuoted(tbl.name.GetIdentifierName(), '"');
+	sql += SQLIdentifier::ToString(tbl.schema.name.GetIdentifierName()) + ".";
+	sql += SQLIdentifier::ToString(tbl.name.GetIdentifierName());
 	return sql;
 }
 

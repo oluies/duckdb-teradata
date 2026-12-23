@@ -57,8 +57,7 @@ SinkFinalizeType TeradataDeleteUpdate::Finalize(Pipeline &pipeline, Event &event
 SourceResultType TeradataDeleteUpdate::GetDataInternal(ExecutionContext &context, DataChunk &chunk,
                                                        OperatorSourceInput &input) const {
 	auto &insert_gstate = sink_state->Cast<TeradataDeleteUpdateGlobalState>();
-	chunk.SetCardinality(1);
-	chunk.SetValue(0, 0, Value::BIGINT(insert_gstate.affected_rows));
+	chunk.data[0].Append(Value::BIGINT(insert_gstate.affected_rows));
 
 	return SourceResultType::FINISHED;
 }
@@ -162,9 +161,9 @@ static string ExtractFilters(PhysicalOperator &child, const string &statement) {
 // Attempt to reconstruct the DELETE statement from the logical delete operator and its child
 static string ConstructDeleteStatement(LogicalDelete &op, PhysicalOperator &child) {
 	string result = "DELETE FROM ";
-	result += KeywordHelper::WriteQuoted(op.table.schema.name.GetIdentifierName(), '"');
+	result += SQLQuotedIdentifier::ToString(op.table.schema.name.GetIdentifierName());
 	result += ".";
-	result += KeywordHelper::WriteQuoted(op.table.name.GetIdentifierName(), '"');
+	result += SQLQuotedIdentifier::ToString(op.table.name.GetIdentifierName());
 	const auto filters = ExtractFilters(child, "DELETE");
 	if (!filters.empty()) {
 		result += " WHERE " + filters;
@@ -192,9 +191,9 @@ static string ConstructUpdateStatement(LogicalUpdate &op, PhysicalOperator &chil
 	// FIXME - all of this is pretty gnarly, we should provide a hook earlier on
 	// in the planning process to convert this into a SQL statement
 	string result = "UPDATE";
-	result += KeywordHelper::WriteQuoted(op.table.schema.name.GetIdentifierName(), '"');
+	result += SQLQuotedIdentifier::ToString(op.table.schema.name.GetIdentifierName());
 	result += ".";
-	result += KeywordHelper::WriteQuoted(op.table.name.GetIdentifierName(), '"');
+	result += SQLQuotedIdentifier::ToString(op.table.name.GetIdentifierName());
 	result += " SET ";
 	if (child.type != PhysicalOperatorType::PROJECTION) {
 		throw NotImplementedException("Teradata Update not supported - Expected the "
@@ -206,7 +205,7 @@ static string ConstructUpdateStatement(LogicalUpdate &op, PhysicalOperator &chil
 			result += ", ";
 		}
 		auto &col = op.table.GetColumn(op.table.GetColumns().PhysicalToLogical(op.columns[c]));
-		result += KeywordHelper::WriteQuoted(col.GetName().GetIdentifierName(), '"');
+		result += SQLQuotedIdentifier::ToString(col.GetName().GetIdentifierName());
 		result += " = ";
 		if (op.expressions[c]->GetExpressionType() == ExpressionType::VALUE_DEFAULT) {
 			result += "DEFAULT";

@@ -20,7 +20,7 @@ protected:
 };
 
 inline void TeradataColumnWriter::Init(Vector &vec, idx_t count) {
-	vec.ToUnifiedFormat(count, format);
+	vec.ToUnifiedFormat(format);
 }
 
 } // namespace duckdb

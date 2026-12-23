@@ -57,9 +57,9 @@ void TeradataCatalogSet::DropEntry(ClientContext &context, DropInfo &info) {
 	}
 
 	if (!schema_name.empty()) {
-		drop_query += KeywordHelper::WriteQuoted(schema_name, '"') + ".";
+		drop_query += SQLQuotedIdentifier::ToString(schema_name) + ".";
 	}
-	drop_query += KeywordHelper::WriteQuoted(entry_name, '"');
+	drop_query += SQLQuotedIdentifier::ToString(entry_name);
 	if (info.cascade) {
 		drop_query += "CASCADE";
 	}

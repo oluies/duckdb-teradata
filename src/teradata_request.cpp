@@ -346,7 +346,7 @@ uint16_t TeradataRequestContext::FetchParcel() {
 
 bool TeradataRequestContext::Fetch(DataChunk &chunk, const vector<unique_ptr<TeradataColumnReader>> &readers) {
 	if (!is_open) {
-		chunk.SetCardinality(0);
+		chunk.SetChildCardinality(0);
 		return false;
 	}
 
@@ -389,7 +389,7 @@ bool TeradataRequestContext::Fetch(DataChunk &chunk, const vector<unique_ptr<Ter
 		} break;
 		case PclENDSTATEMENT: {
 			EndRequest();
-			chunk.SetCardinality(row_idx);
+			chunk.SetChildCardinality(row_idx);
 			return true;
 		}
 		default: {
@@ -397,7 +397,7 @@ bool TeradataRequestContext::Fetch(DataChunk &chunk, const vector<unique_ptr<Ter
 		}
 		}
 	}
-	chunk.SetCardinality(row_idx);
+	chunk.SetChildCardinality(row_idx);
 	return true;
 }
 

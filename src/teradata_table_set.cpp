@@ -81,7 +81,7 @@ string ColumnDefinitionSQL(const ColumnDefinition &column, const ConstraintSumma
 	const auto is_single_key_pk = contains(summary.primary_key_columns);
 	const auto is_multi_key_pk = summary.multi_key_pk_columns.count(column.Name().GetIdentifierName()) > 0;
 
-	vector<string> parts {KeywordHelper::WriteQuoted(column.Name().GetIdentifierName(), '"'),
+	vector<string> parts {SQLQuotedIdentifier::ToString(column.Name().GetIdentifierName()),
 	                      TeradataType::FromDuckDB(column.Type()).ToString()};
 	if (contains(summary.not_null_columns) && !is_single_key_pk && !is_multi_key_pk) {
 		parts.emplace_back("NOT NULL");
@@ -204,10 +204,10 @@ string GetTeradataCreateTableSQL(const CreateTableInfo &info, bool use_primary_i
 	}
 	const auto &schema_name = info.GetQualifiedName().Schema();
 	if (!schema_name.empty()) {
-		ss << KeywordHelper::WriteQuoted(schema_name.GetIdentifierName(), '"');
+		ss << SQLQuotedIdentifier::ToString(schema_name.GetIdentifierName());
 		ss << ".";
 	}
-	ss << KeywordHelper::WriteQuoted(info.GetTableName().GetIdentifierName(), '"');
+	ss << SQLQuotedIdentifier::ToString(info.GetTableName().GetIdentifierName());
 	ss << GetTeradataColumnsDefSQL(info.columns, info.constraints, use_primary_index);
 	ss << ";";
 

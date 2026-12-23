@@ -36,7 +36,7 @@ static string TransformLiteral(const Value &val) {
 	case LogicalTypeId::BLOB:
 		return TransformBlob(StringValue::Get(val));
 	default:
-		return KeywordHelper::WriteQuoted(val.ToString());
+		return SQLString::ToString(val.ToString());
 	}
 }
 
@@ -192,7 +192,7 @@ string TeradataFilter::Transform(const vector<column_t> &column_ids, optional_pt
 	vector<string> terms;
 	for (const auto &entry : *filters) {
 		const idx_t column_index = entry.GetIndex();
-		const auto col_name = KeywordHelper::WriteQuoted(names[column_ids[column_index]], '"');
+		const auto col_name = SQLQuotedIdentifier::ToString(names[column_ids[column_index]]);
 		const auto &expr_filter = ExpressionFilter::GetExpressionFilter(entry.Filter(), "TeradataFilter::Transform");
 		auto predicate = TransformPredicate(col_name, *expr_filter.expr);
 		if (predicate) {

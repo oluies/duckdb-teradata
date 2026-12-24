@@ -324,6 +324,16 @@ TEST_CASE_METHOD(TeradataFixture, "DELETE and UPDATE with IN lists and OR send v
 	CHECK_FALSE(StringUtil::Contains(del, "__internal"));
 	CHECK(StringUtil::Contains(del, "id = 5"));
 
+	// A comparison and an IN list on the same column are pushed as one filter, an AND with an optional child
+	Run("DELETE FROM td.user.t WHERE id > 0 AND id IN (1, 5, 9)");
+	const auto sql = RequestSQL();
+	const auto combined = std::find_if(sql.rbegin(), sql.rend(),
+	                                   [](const string &s) { return StringUtil::StartsWith(s, "DELETE FROM"); });
+	REQUIRE(combined != sql.rend());
+	CAPTURE(*combined);
+	CHECK_FALSE(StringUtil::Contains(*combined, "__internal"));
+	CHECK(StringUtil::Contains(*combined, "> '0'"));
+
 	Run("UPDATE td.user.t SET name = 'x' WHERE id < 1 OR id > 3");
 	const auto upd = sent("UPDATE");
 	CAPTURE(upd);

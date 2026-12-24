@@ -183,6 +183,12 @@ static Predicate TransformPredicate(const string &column_name, const Expression 
 	}
 }
 
+string TeradataFilter::TransformFilter(const string &quoted_column, const TableFilter &filter) {
+	const auto &expr_filter = ExpressionFilter::GetExpressionFilter(filter, "TeradataFilter::TransformFilter");
+	auto predicate = TransformPredicate(quoted_column, *expr_filter.expr);
+	return predicate ? std::move(*predicate) : string();
+}
+
 string TeradataFilter::Transform(const vector<column_t> &column_ids, optional_ptr<TableFilterSet> filters,
                                  const vector<string> &names) {
 	if (filters->HasMultiColumnFilters()) {
@@ -193,10 +199,9 @@ string TeradataFilter::Transform(const vector<column_t> &column_ids, optional_pt
 	for (const auto &entry : *filters) {
 		const idx_t column_index = entry.GetIndex();
 		const auto col_name = SQLQuotedIdentifier::ToString(names[column_ids[column_index]]);
-		const auto &expr_filter = ExpressionFilter::GetExpressionFilter(entry.Filter(), "TeradataFilter::Transform");
-		auto predicate = TransformPredicate(col_name, *expr_filter.expr);
-		if (predicate) {
-			terms.push_back(std::move(*predicate));
+		auto predicate = TransformFilter(col_name, entry.Filter());
+		if (!predicate.empty()) {
+			terms.push_back(std::move(predicate));
 		}
 	}
 	return StringUtil::Join(terms, " AND ");

@@ -25,24 +25,34 @@ jobs:
       VCPKG_TARGET_TRIPLET: ${{ matrix.vcpkg_triplet }}
       GEN: Ninja
       VCPKG_TOOLCHAIN_PATH: ${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake
+      # Job-level so the TTU step below can be skipped without a Teradata system to test against.
+      TD_LOGON: ${{ secrets.TD_LOGON }}
 
     steps:
+      # First, so a failure in any setup step below still leaves the build and the tests to say
+      # whether the code works.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: 'true'
+
       - name: Install required ubuntu packages
         run: |
           sudo apt-get update -y -qq
           sudo apt-get install -y -qq build-essential cmake ninja-build ccache python3 wget
 
+      # Only the SQL tests against a real Teradata need the CLIv2 library: the headers are vendored
+      # in src/teradata, the library is dlopen'd on ATTACH only (TeradataCLIV2::Load), the C++ unit
+      # tests use test/cpp/fake_cliv2.cpp, and every SQL test but basic.test has
+      # `require-env TD_LOGON`. Without TD_LOGON nothing here would use TTU, and the tarball below
+      # (in a bucket that is not this repository's) answers 404 since at least November 2026.
       - name: Install Teradata Tools and Utilities
+        if: env.TD_LOGON != ''
+        working-directory: ${{ runner.temp }}
         run: |
           wget https://test-bucket-ceiveran.s3.eu-west-1.amazonaws.com/td_ubuntu_20.tar.gz
           tar -xvf td_ubuntu_20.tar.gz
           cd TeradataToolsAndUtilitiesBase && sudo ./setup.sh a
-          cd ..
-
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-          submodules: 'true'
 
       - name: Checkout DuckDB to version
         if: ${{ matrix.duckdb_version != '<submodule_version>'}}

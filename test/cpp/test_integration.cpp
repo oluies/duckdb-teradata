@@ -287,6 +287,26 @@ TEST_CASE_METHOD(TeradataFixture, "Tables are loaded from the data dictionary an
 	CHECK(rows.GetValue(1, 0) == Value("seven"));
 }
 
+TEST_CASE_METHOD(TeradataFixture, "A NULL in one scan batch does not carry into the next", "[integration]") {
+	Attach();
+	ServeCatalog();
+	// Row 0 is NULL; row STANDARD_VECTOR_SIZE, at the same offset of the next batch, is not
+	const idx_t row_count = STANDARD_VECTOR_SIZE + 1;
+	vector<FakeParcel> body {Parcels::DataInfo({{NULLABLE_INTEGER, 4, ""}, {NULLABLE_VARCHAR, 20, ""}})};
+	for (idx_t i = 0; i < row_count; i++) {
+		const bool is_null = i == 0;
+		body.push_back(Parcels::Record({is_null, is_null}, is_null ? Parcels::Int32(0) + Parcels::Varchar("")
+		                                                           : Parcels::Int32(1) + Parcels::Varchar("x")));
+	}
+	FakeCLIv2::Get().Respond("SELECT * FROM user.t", 'E', {Parcels::Statement(body)});
+
+	auto rows = Run("SELECT count(*), count(id), count(name) FROM td.user.t");
+	REQUIRE(rows.RowCount() == 1);
+	CHECK(rows.GetValue(0, 0) == Value::BIGINT(row_count));
+	CHECK(rows.GetValue(1, 0) == Value::BIGINT(row_count - 1));
+	CHECK(rows.GetValue(2, 0) == Value::BIGINT(row_count - 1));
+}
+
 TEST_CASE_METHOD(TeradataFixture, "Scans return only the projected columns", "[integration]") {
 	Attach();
 	ServeCatalog();
@@ -373,7 +393,9 @@ TEST_CASE_METHOD(TeradataFixture, "Tables created without a schema go to the att
 TEST_CASE_METHOD(TeradataFixture, "INSERT sends one parameter record per row", "[integration]") {
 	Attach();
 	ServeCatalog();
-	Run("INSERT INTO td.user.t VALUES (1, 'a'), (2, NULL)");
+	auto inserted = Run("INSERT INTO td.user.t VALUES (1, 'a'), (2, NULL)");
+	REQUIRE(inserted.RowCount() == 1);
+	CHECK(inserted.GetValue(0, 0) == Value::BIGINT(2));
 
 	const auto requests = FakeCLIv2::Get().Requests();
 	const auto insert = std::find_if(requests.begin(), requests.end(),

@@ -345,6 +345,8 @@ uint16_t TeradataRequestContext::FetchParcel() {
 }
 
 bool TeradataRequestContext::Fetch(DataChunk &chunk, const vector<unique_ptr<TeradataColumnReader>> &readers) {
+	// The readers only mark NULLs, so clear what the previous batch left in the chunk
+	chunk.Reset();
 	if (!is_open) {
 		chunk.SetChildCardinality(0);
 		return false;
@@ -434,7 +436,6 @@ unique_ptr<ColumnDataCollection> TeradataRequestContext::FetchAll(const vector<T
 	// Fetch chunk by chunk and append to the CDC
 	while (Fetch(chunk, readers)) {
 		result->Append(append_state, chunk);
-		chunk.Reset();
 	}
 
 	return result;

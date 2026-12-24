@@ -88,5 +88,10 @@ jobs:
           TD_LOGON: ${{ secrets.TD_LOGON }}
           TD_DB: ${{ vars.TD_DB }}
 
+        # A secret or variable that is not set still arrives here as an empty string, and
+        # sqllogictest's `require-env` checks only that the variable exists: the tests would run and
+        # fail on ATTACH '' instead of being skipped. Unset the empty ones so they skip.
         run: |
+          [ -n "$TD_LOGON" ] || unset TD_LOGON
+          [ -n "$TD_DB" ] || unset TD_DB
           make test_release

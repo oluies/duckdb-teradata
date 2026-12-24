@@ -167,6 +167,25 @@ TEST_CASE_METHOD(TeradataFixture, "teradata_execute can run a statement outside 
 	CHECK(Contains(RequestSQL(), "BEGIN TRANSACTION;"));
 }
 
+TEST_CASE_METHOD(TeradataFixture, "teradata_execute without a transaction works after switching away from td",
+                 "[integration]") {
+	Attach();
+	ServeCatalog();
+	Run("USE td");
+	// While td is the default database the call is refused, so the README says to switch first
+	CHECK(StringUtil::Contains(Error("FROM teradata_execute('td', 'CALL p()', transaction := false)"), "USE memory"));
+	Run("USE memory");
+	Run("FROM teradata_execute('td', 'CALL p()', transaction := false)");
+
+	const auto sql = RequestSQL();
+	const auto call = std::find(sql.begin(), sql.end(), "CALL p()");
+	REQUIRE(call != sql.end());
+	// No Teradata transaction is open when the CALL runs
+	const auto begins = std::count(sql.begin(), call, "BEGIN TRANSACTION;");
+	const auto ends = std::count(sql.begin(), call, "END TRANSACTION;") + std::count(sql.begin(), call, "ABORT;");
+	CHECK(begins == ends);
+}
+
 TEST_CASE_METHOD(TeradataFixture, "teradata_execute without a transaction is refused inside an open one",
                  "[integration]") {
 	Attach();

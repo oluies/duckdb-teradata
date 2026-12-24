@@ -203,6 +203,14 @@ FROM teradata_execute('td', 'CALL my_procedure()', transaction := false);
 This is refused inside a DuckDB transaction that has already used the same Teradata database, since the command would
 then run inside that transaction. Result sets returned by a stored procedure are accepted and discarded.
 
+While the Teradata database is the default database (after `USE td`), resolving the function name already opens a
+Teradata transaction, so the call is refused even as a statement of its own. Switch to another default database first:
+
+```sql
+USE memory;
+FROM teradata_execute('td', 'CALL my_procedure()', transaction := false);
+```
+
 ### Session settings and query bands
 
 `teradata_execute` and `teradata_query` run on the same Teradata session, so session-level settings made with

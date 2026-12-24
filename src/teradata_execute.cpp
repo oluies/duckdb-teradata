@@ -58,7 +58,9 @@ static void Execute(ClientContext &context, TableFunctionInput &data_p, DataChun
 		if (MetaTransaction::Get(context).TryGetTransaction(data.td_catalog.GetAttached())) {
 			throw InvalidInputException(
 			    "teradata_execute with transaction := false cannot run after other statements on the same Teradata "
-			    "database in this transaction. Run it as its own statement, outside BEGIN ... COMMIT.");
+			    "database in this transaction. Run it as its own statement, outside BEGIN ... COMMIT, and with "
+			    "another default database (USE memory), since using the Teradata database as the default opens a "
+			    "Teradata transaction.");
 		}
 		// Teradata commits the statement on its own (implicit transaction)
 		data.td_catalog.GetConnection().Execute(data.query, context);

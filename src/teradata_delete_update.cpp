@@ -6,6 +6,7 @@
 #include "duckdb/execution/operator/projection/physical_projection.hpp"
 #include "duckdb/execution/operator/scan/physical_table_scan.hpp"
 #include "duckdb/execution/physical_plan_generator.hpp"
+#include "duckdb/planner/filter/expression_filter.hpp"
 #include "duckdb/planner/table_filter_set.hpp"
 
 #include <algorithm>
@@ -104,6 +105,10 @@ string TableFilterClause(const TableFilterSet &filters, const vector<string> &na
 	}
 	string result;
 	for (const auto &entry : filters) {
+		// The predicate of an optional filter stays in the PhysicalFilter above the scan
+		if (ExpressionFilter::IsRootOptionalFilter(entry.Filter())) {
+			continue;
+		}
 		BoundReferenceExpression column(FilterColumnName(entry.GetIndex(), names, column_ids), LogicalTypeId::INVALID,
 		                                0);
 		result = JoinConjuncts(result, entry.Filter().ToExpression(column)->ToString());

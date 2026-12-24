@@ -234,7 +234,9 @@ TableFunction TeradataQueryFunction::GetFunction() {
 }
 
 void TeradataQueryFunction::Register(ExtensionLoader &loader) {
-	const auto function = TeradataQueryFunction::GetFunction();
+	auto function = TeradataQueryFunction::GetFunction();
+	// A WHERE appended to arbitrary SQL is invalid or wrong (GROUP BY, UNION); table scans keep the pushdown
+	function.filter_pushdown = false;
 	loader.RegisterFunction(function);
 }
 

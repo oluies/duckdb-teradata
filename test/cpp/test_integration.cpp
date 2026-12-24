@@ -307,6 +307,52 @@ TEST_CASE_METHOD(TeradataFixture, "A NULL in one scan batch does not carry into 
 	CHECK(rows.GetValue(2, 0) == Value::BIGINT(row_count - 1));
 }
 
+TEST_CASE_METHOD(TeradataFixture, "DELETE and UPDATE with IN lists and OR send valid SQL", "[integration]") {
+	Attach();
+	ServeCatalog();
+	const auto sent = [this](const string &prefix) {
+		const auto sql = RequestSQL();
+		const auto found = std::find_if(sql.begin(), sql.end(),
+		                                [&](const string &s) { return StringUtil::StartsWith(s, prefix); });
+		REQUIRE(found != sql.end());
+		return *found;
+	};
+
+	Run("DELETE FROM td.user.t WHERE id IN (1, 5, 9)");
+	const auto del = sent("DELETE FROM");
+	CAPTURE(del);
+	CHECK_FALSE(StringUtil::Contains(del, "__internal"));
+	CHECK(StringUtil::Contains(del, "id = 5"));
+
+	Run("UPDATE td.user.t SET name = 'x' WHERE id < 1 OR id > 3");
+	const auto upd = sent("UPDATE");
+	CAPTURE(upd);
+	CHECK_FALSE(StringUtil::Contains(upd, "__internal"));
+	CHECK(StringUtil::Contains(upd, " OR "));
+}
+
+TEST_CASE_METHOD(TeradataFixture, "Filters on teradata_query results are applied by DuckDB", "[integration]") {
+	Attach();
+	auto &fake = FakeCLIv2::Get();
+	const vector<FakeColumn> columns {{NULLABLE_INTEGER, 4, "id"}, {NULLABLE_VARCHAR, 20, "name"}};
+	fake.Respond("FROM people", 'P', {Parcels::Statement({Parcels::PrepInfo(columns)})});
+	fake.Respond("FROM people", 'E',
+	             {Parcels::Statement({Parcels::DataInfo(columns),
+	                                  Parcels::Record({false, false}, Parcels::Int32(1) + Parcels::Varchar("ann")),
+	                                  Parcels::Record({false, false}, Parcels::Int32(2) + Parcels::Varchar("bo"))})});
+
+	auto result = Run("SELECT id FROM teradata_query('td', 'SELECT id, name FROM people WHERE id > 0') WHERE id = 2");
+	REQUIRE(result.RowCount() == 1);
+	CHECK(result.GetValue(0, 0) == Value::INTEGER(2));
+
+	// The user's SQL is sent as given, without a second WHERE
+	for (const auto &sql : RequestSQL()) {
+		if (StringUtil::Contains(sql, "FROM people")) {
+			CHECK(sql == "SELECT id, name FROM people WHERE id > 0");
+		}
+	}
+}
+
 TEST_CASE_METHOD(TeradataFixture, "Scans return only the projected columns", "[integration]") {
 	Attach();
 	ServeCatalog();
@@ -378,6 +424,12 @@ TEST_CASE_METHOD(TeradataFixture, "Indexes loaded from the data dictionary list 
 	REQUIRE(indexes.RowCount() == 1);
 	CHECK(indexes.GetValue(0, 0) == Value("t_id"));
 	CHECK(StringUtil::Contains(indexes.GetValue(1, 0).ToString(), "(id)"));
+
+	const auto sql = RequestSQL();
+	const auto index_query = std::find_if(sql.begin(), sql.end(),
+	                                      [](const string &s) { return StringUtil::Contains(s, "DBC.IndicesV"); });
+	REQUIRE(index_query != sql.end());
+	CHECK(StringUtil::Contains(*index_query, "T.DatabaseName = 'user'"));
 }
 
 TEST_CASE_METHOD(TeradataFixture, "Tables created without a schema go to the attached database", "[integration]") {
